@@ -25,7 +25,7 @@ public class TokenBucketRateLimiter implements RateLimiter {
         String key = "bucket:" + id;
         String refillMs = String.valueOf(windowSeconds * 1000L / limit);
         List<Long> reply = redis.execute(SCRIPT, List.of(key), String.valueOf(limit), refillMs);
-        return new RateLimitResult(reply.get(0) == 1, reply.get(1));
+        return new RateLimitResult(reply.get(0) == 1, reply.get(1),reply.get(2));
 
     }
 }

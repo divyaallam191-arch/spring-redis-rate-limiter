@@ -45,7 +45,8 @@ public class RateLimitInterceptor implements HandlerInterceptor {
                     req.getRequestURI(), e.getMessage());
             return true;
         }
-
+        res.setHeader("X-RateLimit-Limit", String.valueOf(rule.limit()));
+        res.setHeader("X-RateLimit-Remaining", String.valueOf(result.remaining()));
 
         if (!result.allowed()) {
             res.setStatus(429);

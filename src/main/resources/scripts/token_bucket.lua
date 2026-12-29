@@ -24,4 +24,4 @@ end
 -- save, and delete idle buckets once they would be full again
 redis.call('HSET', KEYS[1], 'tokens', tokens, 'ts', now)
 redis.call('PEXPIRE', KEYS[1], capacity * refill_ms)
-return {allowed, retry}
+return {allowed, retry,math.floor(tokens)}

@@ -28,9 +28,9 @@ public class FixedWindowRateLimiter implements RateLimiter {
         long count = redis.execute(SCRIPT, List.of(key), String.valueOf(WINDOW_SECONDS));
 
         if (count <= limit) {
-            return new RateLimitResult(true, 0);
+            return new RateLimitResult(true, 0,limit-count);
         }
         long ttl = redis.getExpire(key, TimeUnit.SECONDS);
-        return new RateLimitResult(false, Math.max(1, ttl));
+        return new RateLimitResult(false, Math.max(1, ttl),0);
     }
 }

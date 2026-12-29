@@ -12,6 +12,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerInterceptor;
 
+import java.io.IOException;
 import java.util.Objects;
 
 @Component
@@ -24,7 +25,7 @@ public class RateLimitInterceptor implements HandlerInterceptor {
     }
 
     @Override
-    public boolean preHandle(HttpServletRequest req, HttpServletResponse res, Object handler) {
+    public boolean preHandle(HttpServletRequest req, HttpServletResponse res, Object handler) throws IOException {
         if (!(handler instanceof HandlerMethod method)) return true;
 
         RateLimit rule = method.getMethodAnnotation(RateLimit.class);
@@ -48,10 +49,14 @@ public class RateLimitInterceptor implements HandlerInterceptor {
         res.setHeader("X-RateLimit-Limit", String.valueOf(rule.limit()));
         res.setHeader("X-RateLimit-Remaining", String.valueOf(result.remaining()));
 
-        if (!result.allowed()) {
-            res.setStatus(429);
-            res.setHeader("Retry-After", String.valueOf(result.retryAfterSeconds()));
-        }
-        return result.allowed();
+        if (result.allowed()) return true;
+
+        res.setStatus(429);
+        res.setHeader("Retry-After", String.valueOf(result.retryAfterSeconds()));
+        res.setContentType("application/json");
+        res.getWriter().write("""
+        {"error":"Too Many Requests","retryAfterSeconds":%d}"""
+                .formatted(result.retryAfterSeconds()));
+        return false;
     }
 }

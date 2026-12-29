@@ -29,7 +29,11 @@ public class RateLimitInterceptor implements HandlerInterceptor {
 
         RateLimit rule = method.getMethodAnnotation(RateLimit.class);
         if (rule == null) return true;
-
+        if (rule.limit() <= 0 || rule.windowSeconds() <= 0) {
+            throw new IllegalStateException(
+                    "@RateLimit on " + method.getShortLogMessage()
+                            + " needs limit and windowSeconds above 0");
+        }
         String user = Objects.requireNonNullElse(req.getHeader("X-User-Id"), req.getRemoteAddr());
         String id = user + ":" + method.getBeanType().getSimpleName()
                 + "." + method.getMethod().getName();

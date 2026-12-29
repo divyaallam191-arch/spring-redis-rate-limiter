@@ -5,6 +5,8 @@ import com.ratelimiter.apiratelimiter.limiter.RateLimitResult;
 import com.ratelimiter.apiratelimiter.limiter.RateLimiter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 import org.springframework.web.method.HandlerMethod;
@@ -14,6 +16,7 @@ import java.util.Objects;
 
 @Component
 public class RateLimitInterceptor implements HandlerInterceptor {
+    private static final Logger log = LoggerFactory.getLogger(RateLimitInterceptor.class);
     private final RateLimiter limiter;
 
     public RateLimitInterceptor(RateLimiter limiter) {
@@ -34,7 +37,8 @@ public class RateLimitInterceptor implements HandlerInterceptor {
         try{
             result = limiter.check(id,rule.limit(),rule.windowSeconds());
         }catch(DataAccessException e){
-            System.err.println("Redis unavailable, allowing request: "+e.getMessage());
+            log.warn("Redis unavailable, allowing request to {}: {}",
+                    req.getRequestURI(), e.getMessage());
             return true;
         }
 

@@ -33,7 +33,7 @@ public class RateLimitInterceptor implements HandlerInterceptor {
 
         RateLimit rule = method.getMethodAnnotation(RateLimit.class);
         if (rule == null) return true;
-        if (rule.limit() <= 0 || rule.windowSeconds() <= 0) {
+        if (rule.limit() <= 0 || rule.windowSeconds() <= 0|| rule.limit() > rule.windowSeconds() * 1000L) {
             throw new IllegalStateException(
                     "@RateLimit on " + method.getShortLogMessage()
                             + " needs limit and windowSeconds above 0");

@@ -12,7 +12,7 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerInterceptor;
-
+import io.micrometer.core.instrument.MeterRegistry;
 import java.io.IOException;
 
 @Component
@@ -20,9 +20,11 @@ public class RateLimitInterceptor implements HandlerInterceptor {
     private static final Logger log = LoggerFactory.getLogger(RateLimitInterceptor.class);
     private final RateLimiter limiter;
     private final ApiKeyProperties apiKeys;
-    public RateLimitInterceptor(RateLimiter limiter,ApiKeyProperties apiKeys) {
+    private final MeterRegistry metrics;
+    public RateLimitInterceptor(RateLimiter limiter,ApiKeyProperties apiKeys,MeterRegistry metrics) {
         this.limiter = limiter;
         this.apiKeys = apiKeys;
+        this.metrics = metrics;
     }
 
     @Override
@@ -53,7 +55,9 @@ public class RateLimitInterceptor implements HandlerInterceptor {
         }
         res.setHeader("X-RateLimit-Limit", String.valueOf(rule.limit()));
         res.setHeader("X-RateLimit-Remaining", String.valueOf(result.remaining()));
-
+        metrics.counter("ratelimit.requests",
+                        "outcome", result.allowed() ? "allowed" : "blocked")
+                .increment();
         if (result.allowed()) return true;
 
         res.setStatus(429);

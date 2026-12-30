@@ -1,0 +1,12 @@
+services:
+  redis:
+    image: redis:7
+  app:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATA_REDIS_HOST: redis
+      ALICE_API_KEY: ${ALICE_API_KEY}
+    depends_on:
+      - redis

@@ -19,7 +19,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(properties = "ratelimit.algorithm=token")
+@SpringBootTest(properties = {
+        "ratelimit.algorithm=token",
+        "ratelimit.clients.alice=test-alice",
+        "ratelimit.clients.bob=test-bob",
+        "ratelimit.clients.carol=test-carol"
+})
 @AutoConfigureMockMvc
 @Testcontainers
 class TokenBucketRateLimitTest {
@@ -35,21 +40,21 @@ class TokenBucketRateLimitTest {
     @Test
     void blocksSixthRequestButNotOtherUsers() throws Exception {
         for (int i = 0; i < 5; i++) {
-            mvc.perform(get("/api/orders").header("X-User-Id", "alice"))
+            mvc.perform(get("/api/orders").header("X-API-Key", "test-alice"))
                     .andExpect(status().isOk());
         }
 
-        mvc.perform(get("/api/orders").header("X-User-Id", "alice"))
+        mvc.perform(get("/api/orders").header("X-API-Key", "test-alice"))
                 .andExpect(status().isTooManyRequests())
                 .andExpect(header().exists("Retry-After"));
 
-        mvc.perform(get("/api/orders").header("X-User-Id", "bob"))
+        mvc.perform(get("/api/orders").header("X-API-Key", "test-bob"))
                 .andExpect(status().isOk());
     }
     @Test
     void allowsOnlyFiveSimultaneousRequests() throws Exception {
         Callable<Integer> request = () -> mvc
-                .perform(get("/api/orders").header("X-User-Id", "carol"))
+                .perform(get("/api/orders").header("X-API-Key", "test-carol"))
                 .andReturn().getResponse().getStatus();
 
         int allowed = 0;

@@ -15,7 +15,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(properties = "ratelimit.algorithm=fixed")
+@SpringBootTest(properties = {
+        "ratelimit.algorithm=fixed",
+        "ratelimit.clients.dave=test-dave"
+})
 @AutoConfigureMockMvc
 @Testcontainers
 class FixedWindowRateLimitTest {
@@ -34,10 +37,10 @@ class FixedWindowRateLimitTest {
     @Test
     void blocksSixthRequestAndSetsExpiry() throws Exception {
         for (int i = 0; i < 5; i++) {
-            mvc.perform(get("/api/orders").header("X-User-Id", "dave"))
+            mvc.perform(get("/api/orders").header("X-API-Key", "test-dave"))
                     .andExpect(status().isOk());
         }
-        mvc.perform(get("/api/orders").header("X-User-Id", "dave"))
+        mvc.perform(get("/api/orders").header("X-API-Key", "test-dave"))
                 .andExpect(status().isTooManyRequests());
 
         long ttl = template.getExpire("rate:dave:OrderController.orders");

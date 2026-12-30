@@ -1,6 +1,7 @@
 package com.ratelimiter.apiratelimiter.interceptor;
 
 import com.ratelimiter.apiratelimiter.annotation.RateLimit;
+import com.ratelimiter.apiratelimiter.config.ApiKeyProperties;
 import com.ratelimiter.apiratelimiter.limiter.RateLimitResult;
 import com.ratelimiter.apiratelimiter.limiter.RateLimiter;
 import jakarta.servlet.http.HttpServletRequest;
@@ -13,15 +14,15 @@ import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerInterceptor;
 
 import java.io.IOException;
-import java.util.Objects;
 
 @Component
 public class RateLimitInterceptor implements HandlerInterceptor {
     private static final Logger log = LoggerFactory.getLogger(RateLimitInterceptor.class);
     private final RateLimiter limiter;
-
-    public RateLimitInterceptor(RateLimiter limiter) {
+    private final ApiKeyProperties apiKeys;
+    public RateLimitInterceptor(RateLimiter limiter,ApiKeyProperties apiKeys) {
         this.limiter = limiter;
+        this.apiKeys = apiKeys;
     }
 
     @Override
@@ -35,7 +36,11 @@ public class RateLimitInterceptor implements HandlerInterceptor {
                     "@RateLimit on " + method.getShortLogMessage()
                             + " needs limit and windowSeconds above 0");
         }
-        String user = Objects.requireNonNullElse(req.getHeader("X-User-Id"), req.getRemoteAddr());
+        String user = apiKeys.findClient(req.getHeader("X-API-Key"));
+        if (user == null) {
+            res.setStatus(401);
+            return false;
+        }
         String id = user + ":" + method.getBeanType().getSimpleName()
                 + "." + method.getMethod().getName();
         RateLimitResult result;
